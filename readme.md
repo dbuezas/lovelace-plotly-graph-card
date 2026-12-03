@@ -193,6 +193,24 @@ See also: [Custom buttons](https://github.com/dbuezas/lovelace-plotly-graph-card
 
 ![btns](https://user-images.githubusercontent.com/777196/216764329-94b9cd7e-fee9-439b-9134-95b7be626592.gif)
 
+### Binary sensors: `off` below, `on` above
+
+States like `on`/`off` go on a category axis. Plotly orders the categories in the
+order it first sees them in the data, so `on` can end up below `off`. Fix the order
+with `categoryarray` (the first value is drawn at the bottom):
+
+```yaml
+type: custom:plotly-graph
+entities:
+  - entity: binary_sensor.motion
+layout:
+  yaxis:
+    categoryorder: array
+    categoryarray: ["off", "on"]
+```
+
+See also: [discussion #62](https://github.com/dbuezas/lovelace-plotly-graph-card/discussions/62)
+
 ## Features
 
 - Anything you can do with in plotlyjs except maps
