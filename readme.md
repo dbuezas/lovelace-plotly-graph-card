@@ -563,7 +563,7 @@ entities:
       dash: dot
       color: deepskyblue
     x: $ex [new Date(), new Date()]
-    y: [0, 1]
+    "y": [0, 1]
 layout:
   yaxis9:
     visible: false
@@ -571,6 +571,10 @@ layout:
 ```
 
 ![Graph with offsets and now-line](docs/resources/offset-nowline.png)
+
+Note the quotes around `"y"`. Some YAML parsers follow YAML 1.1, where a bare `y` key means
+`true`, so the trace ends up with a `true` property instead of `y` and nothing is drawn.
+Quoting the key keeps it as `y` everywhere.
 
 ## Duration
 
@@ -1416,7 +1420,7 @@ type: custom:plotly-graph
 entities:
   - entity: sensor.temperature_in_celsius
     x: $ex xs
-    y: $ex ys
+    "y": $ex ys
 raw_plotly_config: true # defaults to false
 ```
 
