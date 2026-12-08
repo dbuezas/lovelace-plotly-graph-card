@@ -117,7 +117,7 @@ type: custom:plotly-graph
 align_zero: true
 entities:
   - entity: sensor.power
-    yaxis: y
+    yaxis: "y"
   - entity: sensor.electricity_price
     yaxis: y2
 ```
