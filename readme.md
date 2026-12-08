@@ -1025,7 +1025,7 @@ entities:
     filters:
       - map_y: parseFloat(y)
       - align_timestamps: temp1
-      - map_y: vars.aligned.temp1.ys[i] == null ? null : y + vars.aligned.temp1.ys[i]
+      - map_y: 'vars.aligned.temp1.ys[i] == null ? null : y + vars.aligned.temp1.ys[i]'
 ```
 
 ### Entity click handlers
@@ -1710,10 +1710,10 @@ lambda: |
 # becomes
 filters:
   - fn: |
-    ({ys,xs}) => {
-      ...
-      return {xs: arr_x, ys: arr_y};
-    }
+      ({ys,xs}) => {
+        ...
+        return {xs: arr_x, ys: arr_y};
+      }
 ```
 
 and
