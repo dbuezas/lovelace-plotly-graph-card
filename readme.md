@@ -332,7 +332,7 @@ The card requests only the statistic fields used by its traces. Traces with the 
 type: custom:plotly-graph
 entities:
   - entity: sensor.temperature
-    statistic: max # `min`, `mean` of `max`
+    statistic: max # `min`, `mean` or `max`
     period: 5minute # `5minute`, `hour`, `day`, `week`, `month`, `year`, `auto` # `auto` varies the period depending on the zoom level
 ```
 
@@ -500,7 +500,7 @@ layout:
     r: 100
 ```
 
-Or make space inside the the plot like this:
+Or make space inside the plot like this:
 
 ```yaml
 time_offset: 3h
@@ -603,26 +603,27 @@ time_offset: 3h
 type: custom:plotly-graph
 entities:
   - entity: sensor.temperature_in_celsius
-    name: living temperature in Farenheit # Overrides the entity name
+    name: living temperature in Fahrenheit # Overrides the entity name
     unit_of_measurement: °F # Overrides the unit
     show_value: true # shows the last value as text
+    # customdata is array with the same number of values as x axis (states)
+    # use statistics instead of states if entity is based on statistic
     customdata: |
-      $fn ({states}) => 
+      $fn ({states}) =>
         states.map( () => ({ extra_attr: "hello" }) )
-      # customdata is array with the same number of values as x axis (states)
-      # use statistics instead of states if entity is based on statistic   
+    # to show only 2 decimals: "%{y:.2f}"
+    # see more here: https://plotly.com/javascript/hover-text-and-formatting/
+    # only x, y, customdata are available as %{} template
     texttemplate: >- # custom format for show_value
       <b>%{y}</b>%{customdata.extra_attr}<br>
-      # to show only 2 decimals: "%{y:.2f}"
-      # see more here: https://plotly.com/javascript/hover-text-and-formatting/
-      # only x, y, customdata are available as %{} template
 
-    hovertemplate: | # custom format for hover text using entity properites name and unit_of_measurement
+    # <extra></extra> removes text on the side of the tooltip (it otherwise defaults to the entity name)
+    hovertemplate: | # custom format for hover text using entity properties name and unit_of_measurement
       $fn ({ getFromConfig }) =>
       ` <b>${getFromConfig(".name")}</b><br>
       <i>%{x}</i><br>
       %{y}${getFromConfig(".unit_of_measurement")}
-      <extra></extra>` # <extra></extra> removes text on the side of the tooltip (it otherwise defaults to the entity name)
+      <extra></extra>`
 ```
 
 ### Extend_to_present
@@ -639,7 +640,7 @@ entities:
     mode: "markers"
     extend_to_present: false # true by default for state history
   - entity: sensor.actual_temperature
-    statistics: mean
+    statistic: mean
     extend_to_present: true # false by default for statistics
 ```
 
@@ -668,7 +669,7 @@ entities:
         - 100.0 -> 102.5
       - deduplicate_adjacent # removes all adjacent duplicate values. Useful for type: marker+text
       - delta # computes the delta between each two consecutive numeric y values.
-      - derivate: h # computes rate of change per unit of time: h # ms (milisecond), s (second), m (minute), h (hour), d (day), w (week), M (month), y (year)
+      - derivate: h # computes rate of change per unit of time: h # ms (millisecond), s (second), m (minute), h (hour), d (day), w (week), M (month), y (year)
       - integrate: h # computes area under the curve in a specific unit of time using Right hand riemann integration. Same units as the derivative
       - integrate:
           unit: h # defaults to h
@@ -684,8 +685,8 @@ entities:
           centered: true # compensate for averaging lag by offsetting the x axis by half a window_size
       - exponential_moving_average: # good for smoothing
           # default parameters:
-          alpha: 0.1 # between 0 an 1. The lower the alpha, the smoother the trace.
-      - median: # got to remove outliers
+          alpha: 0.1 # between 0 and 1. The lower the alpha, the smoother the trace.
+      - median: # good for removing outliers
           # default parameters:
           window_size: 10
           extended: false
@@ -695,27 +696,27 @@ entities:
       - trendline:
           type: polynomial # linear, polynomial, power, exponential, theil_sen, robust_polynomial, fft
           forecast: 1d # continue trendline after present. Use global time_offset to show beyond present.
-          degree: 3 # only appliable to polynomial regression and fft.
+          degree: 3 # only applicable to polynomial regression and fft.
           show_formula: true
           show_r2: true
       # The filters below receive all datapoints as they come from home assistant. Y values are strings or null (unless previously mapped to numbers or any other type)
-      - map_y: 'y === "heat" ? 1 : 0' # map the y values of each datapoint. Variables `i` (index), `x`, `y`, `state`, `statistic`, `xs`, `ys`, `states`, `statistics`, `meta`, `vars` and `hass` are in scope. The outer quoutes are there because yaml doesn't like colons in strings without quoutes.
+      - map_y: 'y === "heat" ? 1 : 0' # map the y values of each datapoint. Variables `i` (index), `x`, `y`, `state`, `statistic`, `xs`, `ys`, `states`, `statistics`, `meta`, `vars` and `hass` are in scope. The outer quotes are there because YAML doesn't allow colons followed by spaces in unquoted strings.
       - map_x: new Date(+x + 1000) # map the x coordinate (javascript date object) of each datapoint. Same variables as map_y are in scope
-      - fn: |- # arbitrary function. Only the keys that are returned are replaced. Returning null or undefined, leaves the data unchanged (useful )
+      - fn: |- # arbitrary function. Only the keys that are returned are replaced. Returning null or undefined leaves the data unchanged
           ({xs, ys, vars, meta, states, statistics, hass}) => {
-            # either statistics or states will be available, depending on if "statistics" are fetched or not
-            # attributes will be available inside states only if an attribute is picked in the trace
+            // Either statistics or states will be available, depending on whether statistics are fetched.
+            // Attributes are available inside states when an attribute is selected in the trace.
             return {
-              ys: states.map(state => +state?.attributes?.current_temperature - state?.attributes?.target_temperature + hass.states["sensor.temperature"].state,
+              ys: states.map(state => +state?.attributes?.current_temperature - state?.attributes?.target_temperature + Number(hass.states["sensor.temperature"].state)),
               meta: { unit_of_measurement: "delta" }
             };
-          },
+          }
       - resample: 5m # Rebuilds data at regular intervals without gaps. Defaults to 5 minutes (see #duration for the format). Useful when combining data from multiple entities, as matching indexes correspond to the same instant across them.
       - resample:
           interval: 5m # defaults to 5m
           interpolate: true # defaults to false (each new point holds the last known value). When true, values are linearly interpolated between the surrounding datapoints. Only numbers are interpolated, so use it after force_numeric (or map_y_numbers)
       - filter: y !== null && +y > 0 && x > new Date(Date.now()-1000*60*60) # filter out datapoints for which this returns false. Also filters from xs, states and statistics. Same variables as map_y are in scope
-      - force_numeric # converts number-lookinig-strings to actual js numbers and removes the rest. Any filters used after this one will receive numbers, not strings or nulls. Also removes respective elements from xs, states and statistics parameters
+      - force_numeric # converts numeric strings to actual js numbers and removes the rest. Any filters used after this one will receive numbers, not strings or nulls. Also removes respective elements from xs, states and statistics parameters
 ```
 
 See [time_zone](#time_zone) for the calendar rules used by `integrate.reset_every`.
@@ -781,7 +782,7 @@ remain dates.
 
 On numeric axes, `forecast` is still a duration in milliseconds: `2s` adds 2000 X units.
 
-##### Celcious to farenheit
+##### Celsius to Fahrenheit
 
 ```yaml
 - entity: sensor.wintergarten_clima_temperature
@@ -875,7 +876,7 @@ or alternatively,
    type: custom:plotly-graph
    entities:
      - entity: sensor.temperature_in_celsius
-       statistics: mean
+       statistic: mean
        filters:
          - fn: console.log # open the devtools console to see the data
          - fn: |-
@@ -891,7 +892,7 @@ or alternatively,
 
 ##### Using the hass object
 
-Funcitonal filters receive `hass` (Home Assistant) as parameter, which gives you access to the current states of all entities.
+Functional filters receive `hass` (Home Assistant) as parameter, which gives you access to the current states of all entities.
 
 ```yaml
 type: custom:plotly-graph
@@ -1181,7 +1182,7 @@ Remember you can add a `console.log(the_object_you_want_to_inspect)` and see its
 - Any function which uses the result of a filter, needs to be placed in the YAML below the filter. For instance, `name: $ex ys.at(-1)` where the filter is modifying `ys`.
 - The same is true of consecutive filters - order matters. This is due to the fact that filters are translated internally to function calls, executed in the order they are parsed.
 
-#### Adding the last value to the entitiy's name
+#### Adding the last value to the entity's name
 
 ```yaml
 type: custom:plotly-graph
@@ -1412,7 +1413,7 @@ the default trace palette, and `css_vars` is also available with `ha_theme: fals
 
 ### Raw plotly config:
 
-Toggle all in-built defaults for layout and entitites. Useful when using histograms, 3d plots, etc.
+Toggle all in-built defaults for layout and entities. Useful when using histograms, 3d plots, etc.
 When true, the `x` and `y` properties of the traces won't be automatically filled with entity data, you need to use $fn for that.
 
 ```yaml
@@ -1728,7 +1729,7 @@ filters:
 
 ### `entities/show_value/right_margin`
 
-Removed in v3.0.0, use `show_value: true` instead and if necessary, set the global `time_offset` or `layout.margins.r` to make extra space to the right.
+Removed in v3.0.0, use `show_value: true` instead and if necessary, set the global `time_offset` or `layout.margin.r` to make extra space to the right.
 
 ### `significant_changes_only`
 
@@ -1820,7 +1821,7 @@ the first time a card needs them.
 
 # Development
 
-- Install [Bun](https://bun.sh)
+- Install [Bun](https://bun.sh) and Node.js 22.12.0 or later
 - Clone the repo
 - run `bun install`
 - run `bun run start`
