@@ -332,7 +332,7 @@ The card requests only the statistic fields used by its traces. Traces with the 
 type: custom:plotly-graph
 entities:
   - entity: sensor.temperature
-    statistic: max # `min`, `mean` of `max`
+    statistic: max # `min`, `mean` or `max`
     period: 5minute # `5minute`, `hour`, `day`, `week`, `month`, `year`, `auto` # `auto` varies the period depending on the zoom level
 ```
 
@@ -603,26 +603,27 @@ time_offset: 3h
 type: custom:plotly-graph
 entities:
   - entity: sensor.temperature_in_celsius
-    name: living temperature in Farenheit # Overrides the entity name
+    name: living temperature in Fahrenheit # Overrides the entity name
     unit_of_measurement: °F # Overrides the unit
     show_value: true # shows the last value as text
+    # customdata is array with the same number of values as x axis (states)
+    # use statistics instead of states if entity is based on statistic
     customdata: |
-      $fn ({states}) => 
+      $fn ({states}) =>
         states.map( () => ({ extra_attr: "hello" }) )
-      # customdata is array with the same number of values as x axis (states)
-      # use statistics instead of states if entity is based on statistic   
+    # to show only 2 decimals: "%{y:.2f}"
+    # see more here: https://plotly.com/javascript/hover-text-and-formatting/
+    # only x, y, customdata are available as %{} template
     texttemplate: >- # custom format for show_value
       <b>%{y}</b>%{customdata.extra_attr}<br>
-      # to show only 2 decimals: "%{y:.2f}"
-      # see more here: https://plotly.com/javascript/hover-text-and-formatting/
-      # only x, y, customdata are available as %{} template
 
-    hovertemplate: | # custom format for hover text using entity properites name and unit_of_measurement
+    # <extra></extra> removes text on the side of the tooltip (it otherwise defaults to the entity name)
+    hovertemplate: | # custom format for hover text using entity properties name and unit_of_measurement
       $fn ({ getFromConfig }) =>
       ` <b>${getFromConfig(".name")}</b><br>
       <i>%{x}</i><br>
       %{y}${getFromConfig(".unit_of_measurement")}
-      <extra></extra>` # <extra></extra> removes text on the side of the tooltip (it otherwise defaults to the entity name)
+      <extra></extra>`
 ```
 
 ### Extend_to_present
@@ -639,7 +640,7 @@ entities:
     mode: "markers"
     extend_to_present: false # true by default for state history
   - entity: sensor.actual_temperature
-    statistics: mean
+    statistic: mean
     extend_to_present: true # false by default for statistics
 ```
 
@@ -875,7 +876,7 @@ or alternatively,
    type: custom:plotly-graph
    entities:
      - entity: sensor.temperature_in_celsius
-       statistics: mean
+       statistic: mean
        filters:
          - fn: console.log # open the devtools console to see the data
          - fn: |-
@@ -891,7 +892,7 @@ or alternatively,
 
 ##### Using the hass object
 
-Funcitonal filters receive `hass` (Home Assistant) as parameter, which gives you access to the current states of all entities.
+Functional filters receive `hass` (Home Assistant) as parameter, which gives you access to the current states of all entities.
 
 ```yaml
 type: custom:plotly-graph
