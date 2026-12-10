@@ -306,8 +306,11 @@ export class PlotlyGraph extends HTMLElement {
 
   connectedCallback() {
     this.disconnected = false;
-    this.handles.intersectionObserver = new IntersectionObserver(([entry]) => {
-      this.onScreen = entry.isIntersecting;
+    this.handles.intersectionObserver = new IntersectionObserver((entries) => {
+      // Changes that happen before the callback runs (e.g. while the page is
+      // still busy loading) arrive together, oldest first: only the last one
+      // is the card's current visibility.
+      this.onScreen = entries[entries.length - 1].isIntersecting;
       if (this.onScreen) this.catchUp();
     });
     this.handles.intersectionObserver.observe(this.cardEl);

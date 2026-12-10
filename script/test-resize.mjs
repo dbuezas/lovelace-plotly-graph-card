@@ -249,6 +249,15 @@ try {
         entities: [{ entity: "", x: [1, 2], y }],
       });
       if (step === "mount") {
+        // Keep the card's visibility callback, to replay batched entries
+        const NativeObserver = (window.NativeIntersectionObserver =
+          window.IntersectionObserver);
+        window.IntersectionObserver = class extends NativeObserver {
+          constructor(callback, options) {
+            super(callback, options);
+            window.onVisibility = callback;
+          }
+        };
         const card = (window.card = new PlotlyGraph());
         card.style.cssText = "display:block;width:480px";
         card.hass = { states: {}, locale: { language: "en" } };
@@ -267,7 +276,19 @@ try {
         return ys();
       }
       if (step === "rendered") return ysChange();
+      if (step === "batched") {
+        // The browser was busy: the stale "off-screen" entry comes first
+        const result = ysChange();
+        window.onVisibility([
+          { isIntersecting: false },
+          { isIntersecting: true },
+        ]);
+        const ysAfter = await result;
+        window.onVisibility([{ isIntersecting: false }]); // still below the fold
+        return ysAfter;
+      }
       if (step === "scroll") {
+        window.IntersectionObserver = window.NativeIntersectionObserver;
         window.spacer.remove();
         const result = await ysChange();
         window.card.remove();
@@ -283,7 +304,10 @@ try {
   assert.equal(await offScreen("rendered"), "3");
   results.push("off-screen cards update every 30 s");
   assert.equal(await offScreen("update"), "3");
-  assert.equal(await offScreen("scroll"), "4");
+  assert.equal(await offScreen("batched"), "4");
+  results.push("off-screen cards use the latest of batched visibility changes");
+  assert.equal(await offScreen("update"), "4");
+  assert.equal(await offScreen("scroll"), "5");
   results.push("off-screen cards catch up once visible");
 
   console.log(
