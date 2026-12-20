@@ -641,7 +641,12 @@ export class PlotlyGraph extends HTMLElement {
       let i = 0;
       while (!(this.config && this.hass && this.isConnected)) {
         if (this.disconnected) return;
-        if (i++ > 50) throw new Error("Card didn't load");
+        if (i++ > 50) {
+          // A card hidden by a visibility condition gets its config and hass
+          // but is not attached. connectedCallback() renders it once it is.
+          if (this.config && this.hass) return;
+          throw new Error("Card didn't load");
+        }
         console.log("waiting for loading");
         await sleep(100);
         now = Date.now();
@@ -796,7 +801,7 @@ export class PlotlyGraph extends HTMLElement {
       });
       if (this.isConnected) this.connectPlotlyListeners();
     } finally {
-      if (!this.disconnected) finishInitialLoading(this.cardEl, this.loadingEl);
+      if (this.isConnected) finishInitialLoading(this.cardEl, this.loadingEl);
       this.liveThrottle.renderEnded();
     }
   });

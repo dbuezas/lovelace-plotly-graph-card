@@ -292,6 +292,32 @@ try {
     waitingCard.remove();
     Plotly.purge(waitingCard.contentEl);
     results.push("removing a card ends its initial wait and permits recovery");
+
+    // Home Assistant creates cards hidden by a visibility condition, with a
+    // config and hass, but does not attach them until they are shown.
+    const hiddenCard = new PlotlyGraph();
+    hiddenCard.hass = { states: {}, locale: { language: "en" } };
+    await hiddenCard.setConfig({
+      type: "custom:plotly-graph",
+      refresh_interval: 0,
+      entities: [],
+    });
+    await hiddenCard._plot(); // resolves instead of throwing "Card didn't load"
+    check(
+      !hiddenCard.parsed_config &&
+        hiddenCard.cardEl.getAttribute("aria-busy") === "true",
+      "Hidden card finished loading without rendering",
+    );
+    document.body.append(hiddenCard);
+    await hiddenCard._plot();
+    check(
+      hiddenCard.parsed_config &&
+        hiddenCard.cardEl.getAttribute("aria-busy") === "false",
+      "Hidden card did not render once attached",
+    );
+    hiddenCard.remove();
+    Plotly.purge(hiddenCard.contentEl);
+    results.push("hidden cards stop waiting quietly and render once shown");
     return results;
   });
   await page.evaluate(async () => {
