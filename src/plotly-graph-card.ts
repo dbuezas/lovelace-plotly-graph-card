@@ -641,12 +641,10 @@ export class PlotlyGraph extends HTMLElement {
       let i = 0;
       while (!(this.config && this.hass && this.isConnected)) {
         if (this.disconnected) return;
-        if (i++ > 50) {
-          // A card hidden by a visibility condition gets its config and hass
-          // but is not attached. connectedCallback() renders it once it is.
-          if (this.config && this.hass) return;
-          throw new Error("Card didn't load");
-        }
+        // Hidden by a visibility condition, or not attached yet:
+        // connectedCallback() renders it once it is.
+        if (this.config && this.hass) return;
+        if (i++ > 50) throw new Error("Card didn't load");
         console.log("waiting for loading");
         await sleep(100);
         now = Date.now();
